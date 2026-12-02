@@ -48,16 +48,42 @@ const forts = [
 
 const heroImage = forts[0].image;
 
+// One browser session is shared by itinerary generation and Shivdoot chat.
+function getSessionId() {
+  let sessionId = localStorage.getItem("swarajya_session_id");
+
+  if (!sessionId) {
+    sessionId = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `swarajya-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem("swarajya_session_id", sessionId);
+  }
+
+  return sessionId;
+}
+
 async function postData(path, body) {
+  const needsSession = path === "/chat" || path === "/plan-itinerary";
+  const payload = needsSession
+    ? { ...body, session_id: getSessionId() }
+    : body;
+
   const response = await fetch(`${API}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+    body: JSON.stringify(payload)
   });
-  const data = await response.json();
+
+  const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    throw new Error(typeof data.detail === "string" ? data.detail : "The request could not be completed.");
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "The request could not be completed."
+    );
   }
+
   return data;
 }
 
@@ -492,17 +518,39 @@ function Itinerary() {
   const [destination, setDestination] = useState("Raigad Fort");
   const [days, setDays] = useState("2");
   const [style, setStyle] = useState("Heritage and history");
+  const [interests, setInterests] = useState("Maratha history and architecture");
+  const [difficulty, setDifficulty] = useState("Moderate");
+  const [region, setRegion] = useState("Konkan");
+  const [constraints, setConstraints] = useState("Budget friendly");
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function generate(e) {
-    e.preventDefault(); setLoading(true); setError(""); setResult("");
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setResult("");
+
     try {
-      const data = await postData("/plan-itinerary", { destination, days: Number(days), travel_style: style });
+      const data = await postData("/plan-itinerary", {
+        destination,
+        days: Number(days),
+        travel_style: style,
+        interests,
+        difficulty,
+        region,
+        constraints: constraints
+          .split(",")
+          .map(item => item.trim())
+          .filter(Boolean)
+      });
       setResult(getText(data, ["itinerary", "answer", "result"]));
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const lines = result.split(/\n+/).map(s => s.trim()).filter(Boolean);
@@ -524,6 +572,10 @@ function Itinerary() {
           <label>Destination or starting point<input required value={destination} onChange={e => setDestination(e.target.value)} placeholder="e.g. Raigad Fort, Pune" /></label>
           <label>Trip duration<select value={days} onChange={e => setDays(e.target.value)}><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="7">7 days</option></select></label>
           <label>Travel style<select value={style} onChange={e => setStyle(e.target.value)}><option>Heritage and history</option><option>Adventure and trekking</option><option>Nature and photography</option><option>Family-friendly</option><option>Relaxed exploration</option></select></label>
+          <label>Your interests<input value={interests} onChange={e => setInterests(e.target.value)} placeholder="e.g. Maratha history, architecture" /></label>
+          <label>Trekking difficulty<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>Any</option><option>Easy</option><option>Moderate</option><option>Difficult</option></select></label>
+          <label>Preferred region<input value={region} onChange={e => setRegion(e.target.value)} placeholder="e.g. Konkan, Pune, Satara" /></label>
+          <label>Travel constraints<input value={constraints} onChange={e => setConstraints(e.target.value)} placeholder="e.g. Budget friendly, family friendly" /><small className="form-note">Separate multiple constraints with commas.</small></label>
           <button className="button button-dark full-button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <Sparkles size={18} />}{loading ? "Planning your journey..." : "Generate My Itinerary"}</button>
           <p className="form-note"><span className="check-dot">✓</span> Personalised planning powered by AI</p>
         </form>

@@ -1,9 +1,8 @@
+
 from typing import Any, Literal, NotRequired, TypedDict
 
 
 class RetrievedDocument(TypedDict):
-    """Document shape returned by the existing retrieval-backed agents."""
-
     page_content: str
     metadata: dict[str, Any]
 
@@ -24,6 +23,10 @@ class ItineraryResult(TypedDict):
     destination: str
     days: int
     travel_style: str
+    interests: str
+    difficulty: str
+    region: str
+    constraints: list[str]
     itinerary: str
 
 
@@ -48,7 +51,9 @@ AgentResult = (
     | StorytellingResult
     | FortComparisonResult
 )
+
 AgentOutput = AgentResult | str
+
 AgentIntent = Literal[
     "historical_question",
     "fort_recommendation",
@@ -67,30 +72,37 @@ class StateError(TypedDict):
 
 
 class AgentState(TypedDict, total=False):
-    """Shared optional state for individual requests and combined workflows."""
-
     intent: AgentIntent
     query: str
+    session_id: str
+
     orchestration_result: dict[str, Any]
     clarification_question: str
+
     question: str
     interests: str
     difficulty: str
     region: str
     constraints: list[str]
+
     destination: str
     days: int
     travel_style: str
+    previous_itinerary: dict[str, Any]
+
     fort: str
     fort_a: str
     fort_b: str
+
     retrieved_documents: list[RetrievedDocument]
     retrieved_context: str
     source_names: list[str]
+
     recommendation_result: FortRecommendationResult
     itinerary_result: ItineraryResult
     historical_answer: HistoricalAnswerResult
     storytelling_result: StorytellingResult
     comparison_result: FortComparisonResult
+
     current_agent_output: AgentOutput
     error: StateError
