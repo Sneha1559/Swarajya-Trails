@@ -1,18 +1,30 @@
 
 import { useState, useEffect, useRef } from "react";
-import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Mountain, Map, BookOpen, Sparkles, ArrowRight, ArrowUpRight,
-  MapPin, Clock, CalendarDays, Compass, Menu, X, Send,
-  LoaderCircle, ScrollText, GitCompareArrows, AlertCircle, Landmark
+  MapPin, CalendarDays, Compass, Menu, X, Send,
+  LoaderCircle, ScrollText, GitCompareArrows, AlertCircle, Landmark, Search,
+  Plus, Check, Trash2, ArrowLeft, Route as RouteIcon, Printer, Utensils
 } from "lucide-react";
 import "./App.css";
+import maharashtraOutline from "./assets/maharashtra-outline.svg";
 
 const API = "http://127.0.0.1:8000";
+const ATLAS_BOUNDS = {
+  west: 72.6546083841,
+  east: 80.8983569088,
+  south: 15.6061250884,
+  north: 22.0338092523
+};
 
 // Real photographs of Maharashtra forts from Wikimedia Commons.
 const forts = [
   {
+    slug: "raigad",
+    region: "Raigad",
+    coordinates: [18.234, 73.444],
+    atlasOffset: [2.4, 8.9],
     name: "Raigad Fort",
     place: "Raigad district",
     category: "Capital of Swarajya",
@@ -21,6 +33,10 @@ const forts = [
     image: "https://commons.wikimedia.org/wiki/Special:FilePath/Raigad%20Fort%2C%20Maharashtra%20%282018%29.jpg?width=1000"
   },
   {
+    slug: "sinhagad",
+    region: "Pune",
+    coordinates: [18.366, 73.755],
+    atlasOffset: [9.7, -7.1],
     name: "Sinhagad Fort",
     place: "Near Pune",
     category: "Battle of Sinhagad",
@@ -29,6 +45,10 @@ const forts = [
     image: "https://commons.wikimedia.org/wiki/Special:FilePath/Sinhagad%20Fort%20%2847642%29.jpg?width=1000"
   },
   {
+    slug: "pratapgad",
+    region: "Satara",
+    coordinates: [17.936, 73.580],
+    atlasOffset: [-2.2, 14.2],
     name: "Pratapgad Fort",
     place: "Satara district",
     category: "Maratha history",
@@ -37,16 +57,126 @@ const forts = [
     image: "https://commons.wikimedia.org/wiki/Special:FilePath/Pratapgad%20fort%20in%20Maharashtra.jpg?width=1000"
   },
   {
+    slug: "torna",
+    region: "Pune",
+    coordinates: [18.276, 73.621],
+    atlasOffset: [1.3, -8.5],
     name: "Torna Fort",
     place: "Pune district",
     category: "Mountain adventure",
     difficulty: "Difficult",
     description: "A prominent Sahyadri fort associated with Shivaji Maharaj's early conquests.",
     image: "https://commons.wikimedia.org/wiki/Special:FilePath/A%20view%20of%20fort%20torna%20in%20monsoon.jpg?width=1000"
+  },
+  {
+    slug: "shivneri",
+    region: "Pune",
+    coordinates: [19.209, 73.875],
+    atlasOffset: [2.2, -3.9],
+    name: "Shivneri Fort",
+    place: "Junnar, Pune district",
+    category: "Birthplace of Shivaji Maharaj",
+    difficulty: "Moderate",
+    description: "A hill fort near Junnar, celebrated as the birthplace of Chhatrapati Shivaji Maharaj.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Shivneri_Fort.jpg?width=1000"
+  },
+  {
+    slug: "rajgad",
+    region: "Pune",
+    coordinates: [18.247, 73.682],
+    atlasOffset: [7, 4],
+    name: "Rajgad Fort",
+    place: "Pune district",
+    category: "First capital of Swarajya",
+    difficulty: "Difficult",
+    description: "A vast hill fort that served as an early capital of the Maratha kingdom.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Rajgad_Fort.jpg?width=1000"
+  },
+  {
+    slug: "lohagad",
+    region: "Pune",
+    coordinates: [18.710, 73.480],
+    atlasOffset: [-4, -8],
+    name: "Lohagad Fort",
+    place: "Lonavala, Pune district",
+    category: "The Vinchu Kata ridge",
+    difficulty: "Moderate",
+    description: "A popular Sahyadri fort known for its long ridge and sweeping views near Lonavala.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Lohagad_Fort_Vinchu_Kata_6.jpg?width=1000"
+  },
+  {
+    slug: "panhala",
+    region: "Kolhapur",
+    coordinates: [16.812, 74.113],
+    name: "Panhala Fort",
+    place: "Kolhapur district",
+    category: "Fortress above Kolhapur",
+    difficulty: "Moderate",
+    description: "A historic hilltop stronghold with commanding views over the Kolhapur region.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Hill_fort_of_Panhala.jpg?width=1000"
+  },
+  {
+    slug: "sindhudurg",
+    region: "Sindhudurg",
+    coordinates: [16.040, 73.460],
+    name: "Sindhudurg Fort",
+    place: "Malvan, Sindhudurg district",
+    category: "Island sea fort",
+    difficulty: "Easy",
+    description: "A sea fort built on an island off Malvan, surrounded by the Arabian Sea.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Sindhudurg_Fort%2C_Back_Wall.jpg?width=1000"
+  },
+  {
+    slug: "daulatabad",
+    region: "Chhatrapati Sambhajinagar",
+    coordinates: [19.940, 75.220],
+    name: "Daulatabad Fort",
+    place: "Chhatrapati Sambhajinagar district",
+    category: "Hilltop citadel",
+    difficulty: "Moderate",
+    description: "A formidable hill fort known for its steep approach and layered defensive works.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Daulatabad_Fort_vrvbajel0924_%28388%29.jpg?width=1000"
+  },
+  {
+    slug: "salher",
+    region: "Nashik",
+    coordinates: [20.720, 73.930],
+    name: "Salher Fort",
+    place: "Nashik district",
+    category: "High Sahyadri summit",
+    difficulty: "Difficult",
+    description: "A high mountain fort in the Baglan range, reached by a demanding Sahyadri trek.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Salher_Fort.jpg?width=1000"
+  },
+  {
+    slug: "murud-janjira",
+    region: "Raigad",
+    coordinates: [18.300, 72.970],
+    name: "Murud-Janjira Fort",
+    place: "Murud, Raigad district",
+    category: "Island fortress",
+    difficulty: "Easy",
+    description: "A celebrated island fortress reached by boat from the coast near Murud.",
+    image: "https://commons.wikimedia.org/wiki/Special:FilePath/Murud-Janjira_Fort%2C_Raigad%2C_India.jpg?width=1000"
   }
 ];
 
+const fortRegions = [...new Set(forts.map(fort => fort.region))].sort();
 const heroImage = forts[0].image;
+const TRAIL_STORAGE_KEY = "swarajya_trail_forts";
+
+function getAtlasPosition(fort) {
+  const [latitude, longitude] = fort.coordinates;
+  const actualX = ((longitude - ATLAS_BOUNDS.west) / (ATLAS_BOUNDS.east - ATLAS_BOUNDS.west)) * 100;
+  const actualY = ((ATLAS_BOUNDS.north - latitude) / (ATLAS_BOUNDS.north - ATLAS_BOUNDS.south)) * 100;
+  const [offsetX, offsetY] = fort.atlasOffset || [0, 0];
+  return {
+    x: actualX + offsetX,
+    y: actualY + offsetY,
+    actualX,
+    actualY
+  };
+}
 
 // One browser session is shared by itinerary generation and Shivdoot chat.
 function getSessionId() {
@@ -96,6 +226,72 @@ function getText(data, keys) {
     }
   }
   return typeof data === "string" ? data : JSON.stringify(data, null, 2);
+}
+
+function getSavedTrail() {
+  const slugs = (localStorage.getItem(TRAIL_STORAGE_KEY) || "").split(",").filter(Boolean);
+  return slugs.filter(slug => forts.some(fort => fort.slug === slug));
+}
+
+function FortAtlas({ items = forts, selectedSlug, onSelect, compact = false }) {
+  const selectedFort = items.find(fort => fort.slug === selectedSlug) || items[0];
+
+  return (
+    <aside className={`fort-atlas${compact ? " fort-atlas-compact" : ""}`}>
+      <div className="atlas-heading">
+        <div>
+          <span className="eyebrow">THE SAHYADRI RANGE</span>
+          <h3>Field atlas</h3>
+        </div>
+        <Map size={19} />
+      </div>
+      <div className="atlas-map" role="group" aria-label="Map of Maharashtra with approximate fort locations">
+        <div className="atlas-geography">
+          <img className="atlas-land" src={maharashtraOutline} alt="" />
+          <svg className="atlas-leaders" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {items.filter(fort => fort.atlasOffset).map(fort => {
+              const position = getAtlasPosition(fort);
+              return (
+                <g key={fort.slug}>
+                  <line x1={position.actualX} y1={position.actualY} x2={position.x} y2={position.y} />
+                  <circle cx={position.actualX} cy={position.actualY} r=".7" />
+                </g>
+              );
+            })}
+          </svg>
+          {items.map((fort, index) => {
+            const position = getAtlasPosition(fort);
+            return (
+              <button
+                type="button"
+                className={`atlas-pin difficulty-${fort.difficulty.toLowerCase()}${selectedFort?.slug === fort.slug ? " selected" : ""}`}
+                key={fort.slug}
+                style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                onClick={() => onSelect?.(fort)}
+                aria-label={`Select ${fort.name} on the map`}
+                aria-pressed={selectedFort?.slug === fort.slug}
+                title={fort.name}
+              >
+                <span>{String(index + 1).padStart(2, "0")}</span>
+              </button>
+            );
+          })}
+        </div>
+        {selectedFort && (
+          <Link className="atlas-selection" to={`/forts/${selectedFort.slug}`}>
+            <img src={selectedFort.image} alt="" loading="lazy" />
+            <span><small>SELECTED TRAIL</small><b>{selectedFort.name}</b></span>
+            <ArrowUpRight size={16} />
+          </Link>
+        )}
+        {!items.length && <p className="atlas-empty">No forts match these filters.</p>}
+      </div>
+      <p className="atlas-disclaimer">
+        Fort locations are approximate, not for navigation. Boundary data:{" "}
+        <a href="https://projects.datameet.org/maps/states/" target="_blank" rel="noreferrer">DataMeet India (CC BY 2.5 IN)</a>.
+      </p>
+    </aside>
+  );
 }
 
 function Header() {
@@ -201,33 +397,119 @@ function LoadingState({ text }) {
   return <div className="loading-state"><LoaderCircle className="spin" size={25} /><p>{text}</p></div>;
 }
 
+function stripMarkdown(line) {
+  return line
+    .replace(/^\s{0,3}#{1,6}\s*/, "")
+    .replace(/\*\*|__|~~|`/g, "")
+    .replace(/^\s*[-*•]\s*/, "")
+    .trim();
+}
+
+function renderInlineMarkdown(text) {
+  const parts = text.split(/(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g);
+
+  return parts.map((part, index) => {
+    if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
+      return <em key={index}>{part.slice(1, -1)}</em>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return <code key={index}>{part.slice(1, -1)}</code>;
+    }
+
+    return part.replace(/([*_`])(?=\s|$)/g, "").replace(/(^|\s)[*_`](?=\S)/g, "$1");
+  });
+}
+
+function parseActivityLine(line) {
+  const content = line.replace(/^\s*[-*•]\s*/, "").trim();
+  const plainContent = stripMarkdown(content);
+  const timedActivity = plainContent.match(
+    /^(\d{1,2}(?::[0-5]\d)?\s*(?:a\.?m\.?|p\.?m\.?)?)(?:\s*[-–—|]\s*|\s*:\s+)(.+)$/i
+  );
+
+  return timedActivity
+    ? { time: timedActivity[1].trim(), text: content.replace(timedActivity[1], "").replace(/^\s*[-–—|:]\s*/, "").trim() }
+    : { time: "", text: content };
+}
+
+function parseItinerary(text) {
+  const summary = [];
+  const sections = [];
+  let currentSection = null;
+
+  text.split(/\r?\n/).forEach(rawLine => {
+    const line = rawLine.trim();
+    if (!line || /^(?:-{2,}|_{2,}|\*{2,})$/.test(line) || /^```/.test(line)) return;
+
+    const heading = line.match(/^(#{1,6})\s*(.*?)\s*#*$/);
+    const headingLevel = heading?.[1].length;
+    const content = heading ? heading[2].trim() : line;
+    const plainContent = stripMarkdown(content);
+    const isDay = /^day\s*(?:0?\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.test(plainContent);
+
+    if (isDay) {
+      currentSection = { title: content, items: [] };
+      sections.push(currentSection);
+    } else if (!currentSection) {
+      summary.push(content);
+    } else if (heading || /^(?:early\s+morning|morning|late morning|afternoon|evening|night)\s*(?:[-:–—]|$)/i.test(plainContent)) {
+      currentSection.items.push({ type: "heading", text: content, level: headingLevel || 3 });
+    } else {
+      currentSection.items.push({ type: "activity", ...parseActivityLine(line) });
+    }
+  });
+
+  if (!sections.length && summary.length) {
+    sections.push({
+      title: "Your Heritage Journey",
+      items: summary.map(line => ({ type: "activity", ...parseActivityLine(line) }))
+    });
+    summary.length = 0;
+  }
+
+  return { summary, sections };
+}
+
+function getActivityIcon(text) {
+  if (/\b(food|breakfast|lunch|dinner|meal|tea)\b/i.test(text)) return Utensils;
+  if (/\b(fort|temple|heritage|museum|palace|explore|visit)\b/i.test(text)) return Landmark;
+  if (/\b(travel|drive|depart|return|reach|route|walk|trek)\b/i.test(text)) return MapPin;
+  return Compass;
+}
+
 function FortCard({ fort, directory = false }) {
   if (directory) {
     return (
       <article className="directory-card">
-        <div className="directory-image">
-          <img src={fort.image} alt={`${fort.name}, Maharashtra`} loading="lazy" />
-          <span className="image-location"><MapPin size={13} /> {fort.place}</span>
-        </div>
-        <div className="directory-copy">
-          <span className="eyebrow">{fort.category}</span>
-          <h3>{fort.name}</h3>
-          <p>{fort.description}</p>
-          <span className="pill">{fort.difficulty} trek</span>
-        </div>
+        <Link to={`/forts/${fort.slug}`} aria-label={`Open field journal for ${fort.name}`}>
+          <div className="directory-image">
+            <img src={fort.image} alt={`${fort.name}, Maharashtra`} loading="lazy" />
+            <span className="image-location"><MapPin size={13} /> {fort.place}</span>
+          </div>
+          <div className="directory-copy">
+            <span className="eyebrow">{fort.category}</span>
+            <h3>{fort.name}</h3>
+            <p>{fort.description}</p>
+            <span className={`pill difficulty-pill difficulty-${fort.difficulty.toLowerCase()}`}>{fort.difficulty} trek</span>
+            <span className="directory-open">Open field journal <ArrowUpRight size={15} /></span>
+          </div>
+        </Link>
       </article>
     );
   }
 
   return (
-    <Link className="fort-card" to="/forts" key={fort.name}>
+    <Link className="fort-card" to={`/forts/${fort.slug}`} key={fort.name}>
       <img src={fort.image} alt={`${fort.name}, Maharashtra`} loading="lazy" />
       <div className="fort-card-overlay" />
       <div className="fort-card-copy">
         <span className="fort-category">{fort.category}</span>
         <h3>{fort.name}</h3>
         <p><MapPin size={14} /> {fort.place}</p>
-        <span className="fort-difficulty">{fort.difficulty} trek</span>
+        <span className={`fort-difficulty difficulty-${fort.difficulty.toLowerCase()}`}>{fort.difficulty} trek</span>
       </div>
     </Link>
   );
@@ -252,6 +534,11 @@ function Home() {
             <button className="button button-outline-light" onClick={() => navigate("/history")}>
               <BookOpen size={19} /> Ask शिवदूत
             </button>
+          </div>
+          <div className="hero-highlights" aria-label="Explore Swarajya Trails">
+            <span><Mountain size={17} /><b>Fort trails</b><small>Find your next climb</small></span>
+            <span><BookOpen size={17} /><b>Living history</b><small>Stories behind the stones</small></span>
+            <span><Map size={17} /><b>Trip planning</b><small>Make the journey yours</small></span>
           </div>
         </div>
         <div className="hero-caption"><span /> RAIGAD FORT · MAHARASHTRA</div>
@@ -297,7 +584,30 @@ function Home() {
           <Link className="text-link" to="/forts">Explore all <ArrowRight size={17} /></Link>
         </div>
         <div className="fort-card-grid">
-          {forts.map(fort => <FortCard fort={fort} key={fort.name} />)}
+          {forts.slice(0, 4).map(fort => <FortCard fort={fort} key={fort.name} />)}
+        </div>
+      </section>
+
+      <section className="trail-steps section-wrap">
+        <div className="trail-steps-heading">
+          <span className="eyebrow">YOUR NEXT CHAPTER</span>
+          <h2>One trail. <span>Many ways to explore.</span></h2>
+          <p>Start with a fort, follow a story, and shape a journey that feels like yours.</p>
+        </div>
+        <div className="trail-steps-grid">
+          {[
+            { number: "01", icon: Mountain, title: "Choose a fort", text: "Browse the Sahyadri's storied hill forts." },
+            { number: "02", icon: BookOpen, title: "Uncover its story", text: "Meet the people and moments behind the place." },
+            { number: "03", icon: Map, title: "Plan your route", text: "Turn inspiration into a practical itinerary." },
+            { number: "04", icon: Compass, title: "Take the trail", text: "Set out ready to experience Maharashtra." }
+          ].map(({ number, icon: Icon, title, text }) => (
+            <article className="trail-step" key={number}>
+              <span className="trail-step-number">{number}</span>
+              <span className="trail-step-icon"><Icon size={20} /></span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -313,9 +623,23 @@ function Forts() {
   const [interest, setInterest] = useState("History and architecture");
   const [difficulty, setDifficulty] = useState("Moderate");
   const [region, setRegion] = useState("Any region");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [regionFilter, setRegionFilter] = useState("All regions");
+  const [difficultyFilter, setDifficultyFilter] = useState("All levels");
+  const [selectedAtlasSlug, setSelectedAtlasSlug] = useState(forts[0].slug);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const visibleForts = forts.filter(fort => {
+    const search = searchTerm.trim().toLowerCase();
+    const matchesSearch = !search || [fort.name, fort.place, fort.category, fort.description]
+      .some(value => value.toLowerCase().includes(search));
+    const matchesRegion = regionFilter === "All regions"
+      || fort.region === regionFilter;
+    const matchesDifficulty = difficultyFilter === "All levels"
+      || fort.difficulty === difficultyFilter;
+    return matchesSearch && matchesRegion && matchesDifficulty;
+  });
 
   async function recommend(e) {
     e.preventDefault(); setLoading(true); setError(""); setResult("");
@@ -329,36 +653,178 @@ function Forts() {
   return (
     <main className="page-shell">
       <PageHeading eyebrow="DISCOVER MAHARASHTRA" title="Find your next fort" accent="adventure." description="Choose your interests and trekking comfort to get personalised fort recommendations." />
-      <div className="workspace two-column">
-        <form className="panel form-panel" onSubmit={recommend}>
-          <h2>Personalise your journey</h2><p className="panel-description">Tell us what kind of experience you want.</p>
-          <label>What interests you?
-            <select value={interest} onChange={e => setInterest(e.target.value)}>
-              <option>History and architecture</option><option>Photography and nature</option><option>Trekking and adventure</option><option>Family sightseeing</option>
+      <section className="fort-explorer">
+        <div className="fort-explorer-heading">
+          <div>
+            <span className="eyebrow">THE FORT DIRECTORY</span>
+            <h2>Find a place to begin.</h2>
+            <p>Search by fort, district, or the kind of trail you want.</p>
+          </div>
+          <span className="fort-result-count">{visibleForts.length} {visibleForts.length === 1 ? "fort" : "forts"}</span>
+        </div>
+        <div className="fort-filter-bar">
+          <label className="fort-search">
+            <span className="sr-only">Search forts</span>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Search forts, districts, or history..."
+            />
+            <Search size={19} aria-hidden="true" />
+          </label>
+          <label className="fort-filter">
+            <span>Region</span>
+            <select value={regionFilter} onChange={e => setRegionFilter(e.target.value)} aria-label="Filter by region">
+              <option>All regions</option>
+              {fortRegions.map(fortRegion => <option key={fortRegion}>{fortRegion}</option>)}
             </select>
           </label>
-          <label>Preferred difficulty
-            <select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
-              <option>Easy</option><option>Moderate</option><option>Difficult</option>
+          <label className="fort-filter">
+            <span>Difficulty</span>
+            <select value={difficultyFilter} onChange={e => setDifficultyFilter(e.target.value)} aria-label="Filter by difficulty">
+              <option>All levels</option><option>Easy</option><option>Moderate</option><option>Difficult</option>
             </select>
           </label>
-          <label>Preferred region
-            <select value={region} onChange={e => setRegion(e.target.value)}>
-              <option>Any region</option><option>Pune</option><option>Raigad</option><option>Satara</option><option>Nashik</option><option>Kolhapur</option>
-            </select>
-          </label>
-          <button className="button button-dark full-button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <Sparkles size={18} />}{loading ? "Finding forts..." : "Recommend Forts"}</button>
-        </form>
-        <ResultPanel title="Your recommendations" subtitle="Suggestions based on your preferences" icon={Compass}>
-          <Message error={error} />
-          {loading && <LoadingState text="Finding forts for your preferences..." />}
-          {!loading && !result && !error && <EmptyState title="Your adventure starts here" text="Choose your preferences and request your recommendations." />}
-          {!loading && result && <div className="ai-result">{result}</div>}
-        </ResultPanel>
+          {(searchTerm || regionFilter !== "All regions" || difficultyFilter !== "All levels") && (
+            <button
+              type="button"
+              className="fort-clear-filters"
+              onClick={() => { setSearchTerm(""); setRegionFilter("All regions"); setDifficultyFilter("All levels"); }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+        <div className="fort-explorer-content">
+          {visibleForts.length ? (
+            <div className="fort-directory-grid">
+              {visibleForts.map(fort => <FortCard fort={fort} directory key={fort.name} />)}
+            </div>
+          ) : (
+            <div className="fort-no-results">
+              <Mountain size={27} />
+              <h3>No forts match those filters yet</h3>
+              <p>Try a different search or clear the filters to see all forts.</p>
+            </div>
+          )}
+          <FortAtlas
+            items={visibleForts}
+            selectedSlug={selectedAtlasSlug}
+            onSelect={fort => setSelectedAtlasSlug(fort.slug)}
+          />
+        </div>
+      </section>
+
+      <section className="recommendation-section">
+        <div className="recommendation-intro">
+          <span className="eyebrow">LET SHIVDOOT GUIDE YOU</span>
+          <h2>Want a recommendation <span>made for you?</span></h2>
+          <p>Share what you enjoy and Shivdoot will suggest a fort to match your kind of adventure.</p>
+        </div>
+        <div className="workspace two-column">
+          <form className="panel form-panel" onSubmit={recommend}>
+            <h2>Personalise your journey</h2><p className="panel-description">Tell us what kind of experience you want.</p>
+            <label>What interests you?
+              <select value={interest} onChange={e => setInterest(e.target.value)}>
+                <option>History and architecture</option><option>Photography and nature</option><option>Trekking and adventure</option><option>Family sightseeing</option>
+              </select>
+            </label>
+            <label>Preferred difficulty
+              <select value={difficulty} onChange={e => setDifficulty(e.target.value)}>
+                <option>Easy</option><option>Moderate</option><option>Difficult</option>
+              </select>
+            </label>
+            <label>Preferred region
+              <select value={region} onChange={e => setRegion(e.target.value)}>
+                <option>Any region</option><option>Pune</option><option>Raigad</option><option>Satara</option><option>Nashik</option><option>Kolhapur</option>
+                <option>Sindhudurg</option><option>Chhatrapati Sambhajinagar</option>
+              </select>
+            </label>
+            <button className="button button-dark full-button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <Sparkles size={18} />}{loading ? "Finding forts..." : "Recommend Forts"}</button>
+          </form>
+          <ResultPanel title="Your recommendations" subtitle="Suggestions based on your preferences" icon={Compass}>
+            <Message error={error} />
+            {loading && <LoadingState text="Finding forts for your preferences..." />}
+            {!loading && !result && !error && <EmptyState title="Your adventure starts here" text="Choose your preferences and request your recommendations." />}
+            {!loading && result && <div className="ai-result">{result}</div>}
+          </ResultPanel>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function FortDetail() {
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const fort = forts.find(item => item.slug === slug);
+  const [trail, setTrail] = useState(getSavedTrail);
+
+  if (!fort) return <NotFound />;
+
+  const isSaved = trail.includes(fort.slug);
+
+  function toggleTrail() {
+    const updatedTrail = isSaved
+      ? trail.filter(item => item !== fort.slug)
+      : [...trail, fort.slug];
+    localStorage.setItem(TRAIL_STORAGE_KEY, updatedTrail.join(","));
+    setTrail(updatedTrail);
+  }
+
+  return (
+    <main className="page-shell fort-detail-shell">
+      <Link to="/forts" className="back-to-atlas"><ArrowLeft size={17} /> Back to the fort atlas</Link>
+      <section className="fort-detail-hero">
+        <img src={fort.image} alt={`${fort.name}, Maharashtra`} />
+        <div className="fort-detail-shade" />
+        <div className="fort-detail-copy">
+          <span className="fort-detail-stamp"><Landmark size={15} /> FIELD JOURNAL · {fort.category}</span>
+          <h1>{fort.name}</h1>
+          <p><MapPin size={17} /> {fort.place} <span>·</span> {fort.difficulty} trail</p>
+          <div className="fort-detail-actions">
+            <button type="button" className="button button-gold" onClick={toggleTrail} aria-pressed={isSaved}>
+              {isSaved ? <Check size={18} /> : <Plus size={18} />}
+              {isSaved ? "Added to your trail" : "Add to my trail"}
+            </button>
+            <Link className="button button-outline-light" to={`/itinerary?destination=${encodeURIComponent(fort.name)}`}>
+              <CalendarDays size={18} /> Plan this visit
+            </Link>
+          </div>
+        </div>
+        <span className="fort-detail-caption">MAHARASHTRA · SAHYADRI FIELD NOTES</span>
+      </section>
+
+      <div className="fort-detail-layout">
+        <article className="fort-journal-entry">
+          <span className="eyebrow">A NOTE FROM THE TRAIL</span>
+          <h2>More than a destination.</h2>
+          <p className="journal-lead">{fort.description}</p>
+          <p>Every fort carries its own landscape, memories, and ways to explore. Use this field note as a starting point, then ask Shivdoot for more context before you set out.</p>
+          <Link className="text-link" to={`/stories?fort=${encodeURIComponent(fort.name)}`}>
+            Read the story of {fort.name} <ArrowRight size={17} />
+          </Link>
+        </article>
+        <aside className="fort-fact-card">
+          <span className="eyebrow">TRAIL NOTES</span>
+          <div><MapPin size={18} /><span><small>Location</small><b>{fort.place}</b></span></div>
+          <div><Mountain size={18} /><span><small>Trek difficulty</small><b>{fort.difficulty}</b></span></div>
+          <div><BookOpen size={18} /><span><small>Known for</small><b>{fort.category}</b></span></div>
+          <p>Conditions and access can change. Check local guidance before travelling.</p>
+        </aside>
       </div>
-      <section className="known-forts">
-        <div className="section-title-row"><div><span className="eyebrow">START EXPLORING</span><h2>Forts of Maharashtra</h2></div></div>
-        <div className="fort-card-grid">{forts.map(fort => <FortCard fort={fort} directory key={fort.name} />)}</div>
+
+      <section className="detail-atlas-section">
+        <div className="section-title-row">
+          <div><span className="eyebrow">KEEP EXPLORING</span><h2>Find another trail</h2></div>
+          <Link className="text-link" to="/forts">All forts <ArrowRight size={17} /></Link>
+        </div>
+        <FortAtlas
+          selectedSlug={fort.slug}
+          onSelect={selectedFort => navigate(`/forts/${selectedFort.slug}`)}
+          compact
+        />
       </section>
     </main>
   );
@@ -449,14 +915,32 @@ function History() {
     }
   }
 
+  const recentQuestions = messages
+    .filter(message => message.role === "user")
+    .slice(-4)
+    .reverse();
+
   return (
     <main className="page-shell">
       <PageHeading eyebrow="SHIVDOOT, YOUR HERITAGE COMPANION" title="Ask" accent="Shivdoot." description="Ask naturally about Maharashtra's history, forts, travel plans, stories or comparisons. Shivdoot will find the right guide for your request." />
       <div className="workspace two-column">
         <aside className="panel prompt-panel">
+          <span className="eyebrow">SHIVDOOT'S ARCHIVE</span>
           <span className="large-icon"><BookOpen size={25} /></span>
-          <h2>One companion. Many ways to explore.</h2>
+          <h2>Field notes for curious minds.</h2>
           <p>Write what you want to know or plan. You do not need to choose an agent.</p>
+          <div className="archive-session">
+            <h3>This session</h3>
+            {recentQuestions.length ? recentQuestions.map((message, index) => (
+              <button
+                type="button"
+                key={`${message.content}-${index}`}
+                onClick={() => setQuestion(message.content)}
+              >
+                <span>{message.content}</span><ArrowUpRight size={14} />
+              </button>
+            )) : <p>Your questions will be gathered here as you explore.</p>}
+          </div>
           <h3>Try asking</h3>
           <div className="sample-list">
             {samples.map(q => <button key={q} onClick={() => ask(q)} disabled={loading}>{q}<ArrowUpRight size={15} /></button>)}
@@ -468,10 +952,21 @@ function History() {
               {!messages.length && !loading && <p className="chat-empty">Your conversation will appear here. Try one of the suggestions or ask in your own words.</p>}
               {messages.map((message, index) => (
                 <article className={`chat-message ${message.role}`} key={`${message.role}-${index}`}>
-                  <span className="chat-sender">{message.role === "user" ? "You" : "Shivdoot"}</span>
-                  <div className="chat-bubble">{message.content}</div>
+                  <span className="chat-sender">
+                    {message.role === "user" ? "You" : "Shivdoot"}
+                    {message.role === "assistant" && message.intent && (
+                      <span className="chat-intent">{message.intent.replace(/_/g, " ")}</span>
+                    )}
+                  </span>
+                  <div className={`chat-bubble${message.role === "assistant" ? " assistant-note" : ""}`}>
+                    {message.role === "assistant" && <span className="answer-label">FIELD NOTE · SHIVDOOT</span>}
+                    <span>{message.content}</span>
+                  </div>
                   {message.role === "assistant" && message.sources?.length > 0 && (
-                    <div className="chat-sources"><b>Sources</b>{message.sources.join(", ")}</div>
+                    <div className="chat-sources">
+                      <b>Sources consulted</b>
+                      <div>{message.sources.map(source => <span className="source-tag" key={source}>{source}</span>)}</div>
+                    </div>
                   )}
                 </article>
               ))}
@@ -515,7 +1010,17 @@ function History() {
   );
 }
 function Itinerary() {
-  const [destination, setDestination] = useState("Raigad Fort");
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [selectedTrail, setSelectedTrail] = useState(getSavedTrail);
+  const [destination, setDestination] = useState(() => {
+    const savedDestination = searchParams.get("destination");
+    const trailDestination = getSavedTrail()
+      .map(slug => forts.find(fort => fort.slug === slug)?.name)
+      .filter(Boolean)
+      .join(", ");
+    return savedDestination || trailDestination || "Raigad Fort";
+  });
   const [days, setDays] = useState("2");
   const [style, setStyle] = useState("Heritage and history");
   const [interests, setInterests] = useState("Maratha history and architecture");
@@ -525,6 +1030,29 @@ function Itinerary() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const selectedForts = selectedTrail
+    .map(slug => forts.find(fort => fort.slug === slug))
+    .filter(Boolean);
+  const itineraryFort = selectedForts[0]
+    || forts.find(fort => fort.name.toLowerCase() === destination.trim().toLowerCase());
+
+  function removeTrailFort(slug) {
+    const updatedTrail = selectedTrail.filter(item => item !== slug);
+    localStorage.setItem(TRAIL_STORAGE_KEY, updatedTrail.join(","));
+    setSelectedTrail(updatedTrail);
+    setDestination(
+      updatedTrail
+        .map(item => forts.find(fort => fort.slug === item)?.name)
+        .filter(Boolean)
+        .join(", ") || "Raigad Fort"
+    );
+  }
+
+  function clearTrail() {
+    localStorage.removeItem(TRAIL_STORAGE_KEY);
+    setSelectedTrail([]);
+    setDestination("Raigad Fort");
+  }
 
   async function generate(e) {
     e.preventDefault();
@@ -553,19 +1081,56 @@ function Itinerary() {
     }
   }
 
-  const lines = result.split(/\n+/).map(s => s.trim()).filter(Boolean);
-  const sections = [];
-  lines.forEach(line => {
-    if (/^#{1,4}\s*day\s*\d+|^day\s*\d+/i.test(line)) sections.push({ title: line.replace(/^#+\s*/, ""), items: [] });
-    else {
-      if (!sections.length) sections.push({ title: "Your Heritage Journey", items: [] });
-      sections[sections.length - 1].items.push(line.replace(/^[-*•#]\s*/, ""));
-    }
-  });
+  const { summary, sections } = parseItinerary(result);
 
   return (
     <main className="page-shell">
       <PageHeading eyebrow="YOUR JOURNEY, THOUGHTFULLY PLANNED" title="Plan your" accent="journey." description="Create a personalised Maharashtra heritage trip, organised into daily steps." />
+      <section className="itinerary-trail-builder">
+        <div className="trail-builder-heading">
+          <span className="trail-step-icon"><RouteIcon size={20} /></span>
+          <div>
+            <span className="eyebrow">YOUR FIELD ROUTE</span>
+            <h2>{selectedForts.length ? "Your saved trail" : "Build a trail before you go"}</h2>
+          </div>
+          {selectedForts.length > 0 && (
+            <button type="button" className="clear-trail-button" onClick={clearTrail}>
+              <Trash2 size={15} /> Clear trail
+            </button>
+          )}
+        </div>
+        {selectedForts.length ? (
+          <>
+            <div className="trail-route-stops">
+              {selectedForts.map((fort, index) => (
+                <article className="trail-route-stop" key={fort.slug}>
+                  <span className="route-stop-number">{String(index + 1).padStart(2, "0")}</span>
+                  <div>
+                    <Link to={`/forts/${fort.slug}`}>{fort.name}</Link>
+                    <small>{fort.place}</small>
+                  </div>
+                  <button type="button" onClick={() => removeTrailFort(fort.slug)} aria-label={`Remove ${fort.name} from your trail`}>
+                    <X size={16} />
+                  </button>
+                </article>
+              ))}
+            </div>
+            <div className="itinerary-route-map">
+              <FortAtlas
+                items={selectedForts}
+                selectedSlug={selectedForts[0]?.slug}
+                onSelect={fort => navigate(`/forts/${fort.slug}`)}
+                compact
+              />
+            </div>
+          </>
+        ) : (
+          <div className="trail-builder-empty">
+            <p>Save forts from their field journals and they’ll appear here as stops for your next trip.</p>
+            <Link to="/forts" className="text-link">Browse the fort atlas <ArrowRight size={16} /></Link>
+          </div>
+        )}
+      </section>
       <div className="workspace itinerary-layout">
         <form className="panel form-panel" onSubmit={generate}>
           <div className="panel-heading"><span className="icon-tile"><MapPin size={21} /></span><div><h2>Your trip details</h2><p>Start with the basics.</p></div></div>
@@ -583,15 +1148,77 @@ function Itinerary() {
           <Message error={error} />
           {loading && <LoadingState text="Crafting your heritage journey..." />}
           {!loading && !result && !error && <EmptyState title="Your journey starts here" text="Choose your destination and generate a daily plan." />}
-          {!loading && result && <div className="timeline">
-            {sections.map((section, i) => <article className="timeline-day" key={`${section.title}-${i}`}>
-              <div className="timeline-marker"><span>{i + 1}</span>{i < sections.length - 1 && <i />}</div>
-              <div className="timeline-content"><span className="eyebrow">DAY {i + 1}</span><h3>{section.title}</h3>
-                {section.items.map((item, j) => <div className="timeline-item" key={`${item}-${j}`}><Clock size={16} /><p>{item}</p></div>)}
+          {!loading && result && (
+            <section className="trip-journal">
+              <header className="expedition-pass">
+                <div className="expedition-pass-copy">
+                  <span className="expedition-stamp"><Compass size={15} /> PERSONAL FIELD ITINERARY</span>
+                  <h2>{destination}</h2>
+                  <p>A heritage route shaped around your travel preferences.</p>
+                  <div className="expedition-meta">
+                    <span><CalendarDays size={14} /> {days} {Number(days) === 1 ? "day" : "days"}</span>
+                    <span><Mountain size={14} /> {difficulty} trail</span>
+                    <span><BookOpen size={14} /> {style}</span>
+                  </div>
+                </div>
+                <div className="expedition-visual">
+                  {itineraryFort && (
+                    <div className="expedition-photo">
+                      <img src={itineraryFort.image} alt="" />
+                      <span><MapPin size={13} /> {itineraryFort.name}</span>
+                    </div>
+                  )}
+                  <button type="button" className="print-itinerary" onClick={() => window.print()}>
+                    <Printer size={16} /> Print / Save PDF
+                  </button>
+                </div>
+              </header>
+              <div className="route-overview">
+                <div>
+                  <span className="eyebrow">THE JOURNEY</span>
+                  <h3>{sections.length} {sections.length === 1 ? "chapter" : "chapters"} in your trail</h3>
+                </div>
+                <span className="route-overview-mark"><RouteIcon size={20} /></span>
               </div>
-            </article>)}
-            <div className="travel-tip"><Sparkles size={18} /><p><b>Travel tip</b><br />Check fort access, local weather and trekking safety before leaving.</p></div>
-          </div>}
+              <div className="timeline">
+                {summary.length > 0 && (
+                  <div className="itinerary-summary">
+                    {summary.map((line, index) => (
+                      <p className={index === 0 ? "itinerary-summary-title" : "itinerary-summary-detail"} key={`${line}-${index}`}>
+                        {renderInlineMarkdown(line)}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {sections.map((section, i) => <article className="timeline-day" key={`${section.title}-${i}`}>
+                  <div className="timeline-marker"><span>{String(i + 1).padStart(2, "0")}</span>{i < sections.length - 1 && <i />}</div>
+                  <div className="timeline-content">
+                    <span className="eyebrow">DAY {String(i + 1).padStart(2, "0")}</span>
+                    <h3>{renderInlineMarkdown(section.title)}</h3>
+                    <div className="day-activities">
+                      {section.items.map((item, j) => {
+                        if (item.type === "heading") {
+                          return <h4 className="activity-heading" key={`${item.text}-${j}`}>{renderInlineMarkdown(item.text)}</h4>;
+                        }
+
+                        const ActivityIcon = getActivityIcon(item.text);
+                        return (
+                          <article className="timeline-item" key={`${item.text}-${j}`}>
+                            <span className="activity-icon"><ActivityIcon size={17} /></span>
+                            <div>
+                              {item.time && <time className="activity-time">{item.time}</time>}
+                              <p>{renderInlineMarkdown(item.text)}</p>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </article>)}
+                <div className="travel-tip"><Sparkles size={18} /><p><b>Field note</b><br />Check fort access, local weather and trekking safety before leaving.</p></div>
+              </div>
+            </section>
+          )}
         </ResultPanel>
       </div>
     </main>
@@ -599,16 +1226,20 @@ function Itinerary() {
 }
 
 function Stories() {
-  const [fort, setFort] = useState("Raigad Fort");
+  const [searchParams] = useSearchParams();
+  const [fort, setFort] = useState(() => searchParams.get("fort") || "Raigad Fort");
   const [story, setStory] = useState("");
+  const [sources, setSources] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const selectedFort = forts.find(item => item.name.toLowerCase() === fort.trim().toLowerCase());
 
   async function tell(e) {
-    e.preventDefault(); setLoading(true); setError(""); setStory("");
+    e.preventDefault(); setLoading(true); setError(""); setStory(""); setSources([]);
     try {
       const data = await postData("/tell-story", { fort });
       setStory(getText(data, ["story", "answer", "result"]));
+      setSources(Array.isArray(data.sources) ? data.sources : []);
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   }
@@ -617,21 +1248,33 @@ function Stories() {
     <main className="page-shell">
       <PageHeading eyebrow="THE LEGACY LIVES ON" title="Stories etched in" accent="stone." description="Discover legends, historical events and the legacy of Maharashtra's forts." />
       <section className="story-banner">
-        <img src={forts[2].image} alt="Pratapgad Fort in Maharashtra" />
+        <img src={(selectedFort || forts[2]).image} alt={`${selectedFort?.name || "Pratapgad Fort"} in Maharashtra`} />
         <div className="story-banner-overlay" />
-        <div><span className="eyebrow">A JOURNEY INTO THE PAST</span><h2>History is more than dates.<br />It is the stories we carry forward.</h2><p>Choose a fort and discover its history.</p></div>
+        <div><span className="eyebrow">A JOURNEY INTO THE PAST</span><h2>{selectedFort?.name || "History is more than dates."}<br />A story written in stone.</h2><p>Choose a fort and open its field chronicle.</p></div>
       </section>
       <div className="workspace two-column">
         <form className="panel form-panel" onSubmit={tell}>
           <span className="large-icon"><BookOpen size={24} /></span><h2>Choose your story</h2><p className="panel-description">Select or enter a fort name.</p>
-          <label>Fort name<input value={fort} onChange={e => setFort(e.target.value)} required placeholder="Enter fort name" /></label>
+          <label>Fort name<input list="story-fort-options" value={fort} onChange={e => setFort(e.target.value)} required placeholder="Enter fort name" /></label>
+          <datalist id="story-fort-options">{forts.map(item => <option key={item.slug} value={item.name} />)}</datalist>
           <button className="button button-dark full-button" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <Sparkles size={18} />}{loading ? "Writing your story..." : "Tell Me the Story"}</button>
         </form>
         <ResultPanel title="The chronicle" subtitle="A journey into the past" icon={ScrollText}>
           <Message error={error} />
           {loading && <LoadingState text="Bringing history to life..." />}
           {!loading && !story && !error && <EmptyState title="A story is waiting" text="Choose a fort and select Tell Me the Story." />}
-          {!loading && story && <div className="ai-result story-result">{story}</div>}
+          {!loading && story && (
+            <article className="chronicle-sheet">
+              <span className="chronicle-kicker">FIELD CHRONICLE · {fort}</span>
+              <div className="ai-result story-result">{story}</div>
+              {sources.length > 0 && (
+                <div className="chronicle-sources">
+                  <b>Sources consulted</b>
+                  <div>{sources.map(source => <span className="source-tag" key={source}>{source}</span>)}</div>
+                </div>
+              )}
+            </article>
+          )}
         </ResultPanel>
       </div>
     </main>
@@ -644,6 +1287,8 @@ function Compare() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const knownFortA = forts.find(fort => fort.name.toLowerCase() === fortA.trim().toLowerCase());
+  const knownFortB = forts.find(fort => fort.name.toLowerCase() === fortB.trim().toLowerCase());
 
   async function compare(e) {
     e.preventDefault(); setLoading(true); setError(""); setResult("");
@@ -659,12 +1304,40 @@ function Compare() {
       <PageHeading eyebrow="DISCOVER THE DIFFERENCES" title="Two forts. Two legacies." accent="One journey." description="Compare historic forts and explore their history, setting, architecture and visitor experience." />
       <form className="panel compare-form" onSubmit={compare}>
         <div className="compare-inputs">
-          <label><Mountain size={17} /> First fort<input value={fortA} onChange={e => setFortA(e.target.value)} required /></label>
+          <label><Mountain size={17} /> First fort<input list="compare-fort-options" value={fortA} onChange={e => setFortA(e.target.value)} required /></label>
           <span className="versus">VS</span>
-          <label><Mountain size={17} /> Second fort<input value={fortB} onChange={e => setFortB(e.target.value)} required /></label>
+          <label><Mountain size={17} /> Second fort<input list="compare-fort-options" value={fortB} onChange={e => setFortB(e.target.value)} required /></label>
         </div>
+        <datalist id="compare-fort-options">{forts.map(fort => <option key={fort.slug} value={fort.name} />)}</datalist>
         <button className="button button-dark" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <GitCompareArrows size={18} />}{loading ? "Comparing..." : "Compare Forts"}</button>
       </form>
+      {knownFortA && knownFortB && (
+        <section className="comparison-at-a-glance">
+          <div className="comparison-table-heading">
+            <span className="eyebrow">FIELD GUIDE · QUICK REFERENCE</span>
+            <h2>At a glance</h2>
+          </div>
+          <div className="comparison-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Trail notes</th>
+                  <th scope="col">{knownFortA.name}</th>
+                  <th scope="col">{knownFortB.name}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">District</th><td>{knownFortA.place}</td><td>{knownFortB.place}</td></tr>
+                <tr><th scope="row">Known for</th><td>{knownFortA.category}</td><td>{knownFortB.category}</td></tr>
+                <tr><th scope="row">Trek difficulty</th><td>{knownFortA.difficulty}</td><td>{knownFortB.difficulty}</td></tr>
+                <tr><th scope="row">Field note</th><td>{knownFortA.description}</td><td>{knownFortB.description}</td></tr>
+                <tr><th scope="row">Journal</th><td><Link to={`/forts/${knownFortA.slug}`}>Open details <ArrowUpRight size={14} /></Link></td><td><Link to={`/forts/${knownFortB.slug}`}>Open details <ArrowUpRight size={14} /></Link></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Quick reference uses the forts in this directory. The AI comparison below can add broader context.</p>
+        </section>
+      )}
       {(error || result || loading) && <ResultPanel title="Your comparison" subtitle={`${fortA} and ${fortB}`} icon={GitCompareArrows}>
         <Message error={error} />
         {loading && <LoadingState text="Comparing the two forts..." />}
@@ -685,6 +1358,7 @@ function SiteLayout() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/forts" element={<Forts />} />
+      <Route path="/forts/:slug" element={<FortDetail />} />
       <Route path="/history" element={<History />} />
       <Route path="/itinerary" element={<Itinerary />} />
       <Route path="/stories" element={<Stories />} />
