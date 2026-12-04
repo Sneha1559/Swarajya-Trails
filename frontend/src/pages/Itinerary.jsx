@@ -1,32 +1,165 @@
 
 import { useState } from "react";
-import { MapPin, CalendarDays, Clock, Compass, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  MapPin, CalendarDays, Clock, Compass, Sparkles,
+  CheckCircle2, AlertCircle, Sun, Sunset, Moon,
+  Navigation, Lightbulb
+} from "lucide-react";
 import "../App.css";
 
 const API_URL = "http://127.0.0.1:8000";
 
-function formatItinerary(value) {
-  if (typeof value !== "string") {
-    if (Array.isArray(value)) return value.map(String);
-    if (value && typeof value === "object") {
-      return Object.entries(value).map(([key, item]) => `${key}: ${item}`);
-    }
-    return [String(value ?? "")];
+function cleanText(value = "") {
+  return String(value)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .replace(/`/g, "")
+    .trim();
+}
+
+function isSeparator(line) {
+  return /^[\s|:-]+$/.test(line);
+}
+
+function isHeaderRow(cells) {
+  const text = cells.join(" ").toLowerCase();
+  return (
+    text.includes("activity") &&
+    (text.includes("time") || text.includes("why"))
+  );
+}
+
+function parseItinerary(value) {
+  let raw = "";
+
+  if (typeof value === "string") {
+    raw = value;
+  } else if (Array.isArray(value)) {
+    raw = value.map(item =>
+      typeof item === "string" ? item : JSON.stringify(item)
+    ).join("\n");
+  } else if (value && typeof value === "object") {
+    raw = Object.entries(value)
+      .map(([key, item]) => `${key}: ${item}`)
+      .join("\n");
+  } else {
+    raw = String(value ?? "");
   }
 
-  return value
+  const lines = cleanText(raw)
     .replace(/\r/g, "")
     .split("\n")
-    .map((line) => line.replace(/^\s*[-*•]\s*/, "").trim())
+    .map(line => line.trim())
     .filter(Boolean);
+
+  const days = [];
+  let currentDay = null;
+
+  function ensureDay() {
+    if (!currentDay) {
+      currentDay = { title: "Your Heritage Journey", items: [] };
+      days.push(currentDay);
+    }
+  }
+
+  function addItem(text, description = "") {
+    const cleaned = cleanText(text);
+    if (!cleaned || isSeparator(cleaned)) return;
+
+    ensureDay();
+
+    const timeMatch = cleaned.match(
+      /^(Early Morning|Morning|Mid-Morning|Late Morning|Afternoon|Late Afternoon|Evening|Night|\d{1,2}(?::\d{2})?\s?(?:AM|PM))\s*[-–:|]?\s*/i
+    );
+
+    const time = timeMatch ? timeMatch[1] : "Activity";
+    const title = timeMatch
+      ? cleaned.slice(timeMatch[0].length).trim()
+      : cleaned;
+
+    currentDay.items.push({
+      time,
+      title: title || cleaned,
+      description: cleanText(description)
+    });
+  }
+
+  lines.forEach(line => {
+    const dayMatch = line.match(
+      /^(?:#{1,4}\s*)?(Day\s*(?:\d+|one|two|three|four|five|six|seven)\b.*|Chapter\s*\d+.*|दिन\s*\d+.*)/i
+    );
+
+    if (dayMatch) {
+      currentDay = {
+        title: cleanText(line.replace(/^#{1,4}\s*/, "")),
+        items: []
+      };
+      days.push(currentDay);
+      return;
+    }
+
+    if (isSeparator(line)) return;
+
+    if (line.includes("|")) {
+      const cells = line
+        .split("|")
+        .map(cell => cleanText(cell))
+        .filter(Boolean);
+
+      if (!cells.length || isSeparator(cells.join(""))) return;
+      if (isHeaderRow(cells)) return;
+
+      if (cells.length >= 2) {
+        const time = cells[0];
+        const activity = cells[1];
+        const description = cells.slice(2).join(" — ");
+
+        if (/^(time|activity|why|details)$/i.test(time)) return;
+
+        addItem(`${time} — ${activity}`, description);
+        return;
+      }
+    }
+
+    const cleaned = line
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^[-*•]\s*/, "")
+      .trim();
+
+    if (/^(practical tips|travel tips|important tips|tips for day)/i.test(cleaned)) {
+      ensureDay();
+      currentDay.items.push({
+        time: "Travel tip",
+        title: cleaned,
+        description: ""
+      });
+      return;
+    }
+
+    addItem(cleaned);
+  });
+
+  return days;
 }
 
-function getDayTitle(line) {
-  return /^(day\s*\d+|day\s*one|day\s*two|day\s*three|दिन\s*\d+)/i.test(line);
-}
+function getActivityIcon(time) {
+  const value = time.toLowerCase();
 
-function getTime(line) {
-  return /^(\d{1,2}(:\d{2})?\s?(AM|PM)|morning|afternoon|evening|night|early morning)\b/i.test(line);
+  if (value.includes("morning")) return Sun;
+  if (value.includes("afternoon")) return Sun;
+  if (value.includes("evening")) return Sunset;
+  if (value.includes("night")) return Moon;
+  if (value.includes("tip")) return Lightbulb;
+  if (value.includes("travel")) return Navigation;
+
+  return MapPin;
 }
 
 function Itinerary() {
@@ -50,8 +183,8 @@ function Itinerary() {
         body: JSON.stringify({
           destination: destination.trim(),
           days: Number(days),
-          travel_style: travelStyle,
-        }),
+          travel_style: travelStyle
+        })
       });
 
       const data = await response.json();
@@ -65,34 +198,20 @@ function Itinerary() {
       }
 
       const result = data.itinerary ?? data.answer ?? data;
+
       setItinerary(
-        typeof result === "string" ? result : JSON.stringify(result, null, 2)
+        typeof result === "string"
+          ? result
+          : JSON.stringify(result, null, 2)
       );
     } catch (err) {
-      setError(err.message || "Could not connect to the Swarajya Trails server.");
+      setError(err.message || "Could not connect to the server.");
     } finally {
       setLoading(false);
     }
   }
 
-  const lines = formatItinerary(itinerary);
-  const sections = [];
-  let currentSection = null;
-
-  lines.forEach((line) => {
-    if (getDayTitle(line)) {
-      currentSection = { title: line, items: [] };
-      sections.push(currentSection);
-    } else if (currentSection) {
-      currentSection.items.push(line);
-    } else {
-      if (!sections.length) {
-        currentSection = { title: "Your Heritage Journey", items: [] };
-        sections.push(currentSection);
-      }
-      currentSection.items.push(line);
-    }
-  });
+  const sections = parseItinerary(itinerary);
 
   return (
     <main className="itinerary-page">
@@ -111,7 +230,9 @@ function Itinerary() {
       <section className="itinerary-layout">
         <form className="itinerary-form" onSubmit={generateItinerary}>
           <div className="itinerary-card-heading">
-            <span className="itinerary-icon"><MapPin size={21} /></span>
+            <span className="itinerary-icon">
+              <MapPin size={21} />
+            </span>
             <div>
               <h2>Plan your journey</h2>
               <p>Tell us what your trip should look like.</p>
@@ -122,13 +243,17 @@ function Itinerary() {
           <input
             id="destination"
             value={destination}
-            onChange={(e) => setDestination(e.target.value)}
+            onChange={e => setDestination(e.target.value)}
             placeholder="e.g. Raigad Fort, Pune"
             required
           />
 
           <label htmlFor="days">Trip duration</label>
-          <select id="days" value={days} onChange={(e) => setDays(e.target.value)}>
+          <select
+            id="days"
+            value={days}
+            onChange={e => setDays(e.target.value)}
+          >
             <option value="1">1 day</option>
             <option value="2">2 days</option>
             <option value="3">3 days</option>
@@ -141,7 +266,7 @@ function Itinerary() {
           <select
             id="travelStyle"
             value={travelStyle}
-            onChange={(e) => setTravelStyle(e.target.value)}
+            onChange={e => setTravelStyle(e.target.value)}
           >
             <option>Heritage and history</option>
             <option>Adventure and trekking</option>
@@ -168,7 +293,9 @@ function Itinerary() {
               <h2>Your itinerary</h2>
               <p>Your journey, organised into clear daily steps.</p>
             </div>
-            <span className="itinerary-icon"><CalendarDays size={22} /></span>
+            <span className="itinerary-icon">
+              <CalendarDays size={22} />
+            </span>
           </div>
 
           {error && (
@@ -180,7 +307,9 @@ function Itinerary() {
 
           {loading && (
             <div className="itinerary-empty">
-              <span className="itinerary-loader"><Sparkles size={24} /></span>
+              <span className="itinerary-loader">
+                <Sparkles size={24} />
+              </span>
               <h3>Crafting your journey</h3>
               <p>Finding a useful flow for your heritage adventure...</p>
             </div>
@@ -188,7 +317,9 @@ function Itinerary() {
 
           {!loading && !itinerary && !error && (
             <div className="itinerary-empty">
-              <span className="itinerary-empty-icon"><MapPin size={29} /></span>
+              <span className="itinerary-empty-icon">
+                <MapPin size={29} />
+              </span>
               <h3>Your journey starts here</h3>
               <p>
                 Choose your destination and preferences, then generate your
@@ -199,10 +330,18 @@ function Itinerary() {
 
           {!loading && itinerary && (
             <div className="itinerary-timeline">
+              <div className="journey-summary">
+                <span>YOUR DESTINATION</span>
+                <h2>{destination}</h2>
+                <p>
+                  {days} {Number(days) === 1 ? "day" : "days"} · {travelStyle}
+                </p>
+              </div>
+
               {sections.map((section, index) => (
                 <article className="itinerary-day" key={`${section.title}-${index}`}>
                   <div className="itinerary-day-marker">
-                    <span>{index + 1}</span>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
                     {index !== sections.length - 1 && (
                       <div className="itinerary-day-line" />
                     )}
@@ -210,32 +349,47 @@ function Itinerary() {
 
                   <div className="itinerary-day-content">
                     <span className="itinerary-day-label">
-                      DAY {index + 1}
+                      JOURNEY · {String(index + 1).padStart(2, "0")}
                     </span>
                     <h3>{section.title}</h3>
 
-                    {section.items.length === 0 ? (
-                      <p>{section.title}</p>
-                    ) : (
-                      <div className="itinerary-activities">
-                        {section.items.map((item, itemIndex) => (
-                          <div className="itinerary-activity" key={`${item}-${itemIndex}`}>
-                            <Clock size={16} />
-                            <p>{item}</p>
+                    <div className="itinerary-activities">
+                      {section.items.map((item, itemIndex) => {
+                        const Icon = getActivityIcon(item.time);
+
+                        return (
+                          <div
+                            className="itinerary-activity"
+                            key={`${item.title}-${itemIndex}`}
+                          >
+                            <span className="activity-icon">
+                              <Icon size={19} />
+                            </span>
+
+                            <div className="activity-content">
+                              <span className="activity-time">
+                                {item.time}
+                              </span>
+                              <h4>{item.title}</h4>
+                              {item.description && (
+                                <p>{item.description}</p>
+                              )}
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                        );
+                      })}
+                    </div>
                   </div>
                 </article>
               ))}
 
               <div className="itinerary-tip">
-                <Sparkles size={18} />
+                <Lightbulb size={20} />
                 <p>
-                  <strong>Before you travel:</strong> Check local conditions,
-                  opening arrangements and trekking safety. Travel times and
-                  access may vary.
+                  <strong>Before you travel</strong>
+                  <br />
+                  Check local conditions, opening arrangements and trekking
+                  safety. Travel times and access may vary.
                 </p>
               </div>
             </div>

@@ -2465,3 +2465,348 @@ body {
     animation: none;
   }
 }
+
+
+
+/* ==========================================
+   SWARAJYA TRAILS - ITINERARY IMPROVEMENTS
+   ========================================== */
+
+/* Journey Summary */
+.journey-summary {
+  background: #f8eddd;
+  border: 1px solid #ead5b8;
+  border-radius: 16px;
+  padding: 22px 25px;
+  margin: 24px 0 32px;
+}
+
+.journey-summary > span {
+  color: #a45a31;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.journey-summary h2 {
+  color: #452c20;
+  font-family: Georgia, serif;
+  font-size: 25px;
+  margin: 8px 0;
+}
+
+.journey-summary p {
+  color: #856a55;
+  margin: 0;
+  font-size: 14px;
+}
+
+/* Activity Cards */
+.itinerary-activity {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  background: #fffaf3;
+  border: 1px solid #eadbc8;
+  border-radius: 13px;
+  padding: 19px;
+  margin-bottom: 13px;
+  transition: transform 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.itinerary-activity:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(76, 47, 31, 0.07);
+}
+
+/* Activity Icons */
+.activity-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 39px;
+  height: 39px;
+  border-radius: 11px;
+  background: #f5e6d8;
+  color: #a75d34;
+}
+
+/* Activity Content */
+.activity-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-content h4 {
+  color: #432c21;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 5px 0 7px;
+}
+
+.activity-content p {
+  color: #795e4d;
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Activity Time */
+.activity-time {
+  display: inline-block;
+  color: #a45a31;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+/* Travel Tips */
+.itinerary-tip {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  background: #f7eddf;
+  border: 1px solid #ead6b9;
+  border-radius: 13px;
+  padding: 19px;
+  color: #99603b;
+  margin-top: 25px;
+}
+
+.itinerary-tip p {
+  color: #725440;
+  line-height: 1.75;
+  margin: 0;
+}
+
+.itinerary-tip strong {
+  color: #4c3021;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 600px) {
+  .itinerary-activity {
+    padding: 14px;
+    gap: 11px;
+  }
+
+  .activity-content h4 {
+    font-size: 14px;
+  }
+
+  .activity-content p {
+    font-size: 13px;
+  }
+
+  .journey-summary {
+    padding: 17px;
+  }
+}
+/* AI Fort Comparison Table */
+
+.ai-comparison {
+  margin-top: 35px;
+}
+
+.ai-comparison .comparison-table-heading {
+  margin-bottom: 22px;
+}
+
+.ai-comparison .comparison-table-heading h2 {
+  margin: 10px 0;
+  color: #493326;
+  font-size: 28px;
+}
+
+.ai-comparison .comparison-table-heading p {
+  color: #806d5b;
+}
+
+.comparison-intro {
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #ead8bd;
+  border-radius: 12px;
+  background: #fffaf1;
+  color: #594536;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.ai-comparison-table {
+  overflow-x: auto;
+  border: 1px solid #e8d6bc;
+  border-radius: 14px;
+  background: #fffdf9;
+}
+
+.ai-comparison-table table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 700px;
+}
+
+.ai-comparison-table th,
+.ai-comparison-table td {
+  padding: 20px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid #eee2d1;
+  color: #594536;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.ai-comparison-table thead th {
+  background: #493326;
+  color: #fff4e4;
+  font-size: 15px;
+}
+
+.ai-comparison-table tbody th {
+  width: 18%;
+  background: #f6ecdd;
+  color: #8d622f;
+  font-weight: 700;
+}
+
+.ai-comparison-table tbody tr:nth-child(even) td {
+  background: #fcf7ef;
+}
+
+.ai-comparison-table tbody tr:hover td {
+  background: #f8eddd;
+}
+
+@media (max-width: 650px) {
+  .ai-comparison .comparison-table-heading h2 {
+    font-size: 23px;
+  }
+
+  .ai-comparison-table th,
+  .ai-comparison-table td {
+    padding: 13px;
+    font-size: 13px;
+  }
+}
+/* Fort AI recommendation cards */
+.fort-recommendation-results {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.recommendation-intro-text {
+  color: var(--text-secondary, #6f6b61);
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.fort-recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.fort-recommendation-card {
+  padding: 22px;
+  border: 1px solid rgba(130, 104, 65, 0.2);
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: 0 5px 18px rgba(49, 39, 24, 0.06);
+}
+
+.recommendation-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.recommendation-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #eee4d0;
+  color: #795b2d;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.fort-recommendation-card h3 {
+  margin: 0 0 18px;
+  color: #3b3023;
+  font-family: Georgia, serif;
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.recommendation-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recommendation-detail {
+  padding-top: 12px;
+  border-top: 1px solid #eee7da;
+}
+
+.recommendation-detail > span {
+  display: block;
+  margin-bottom: 5px;
+  color: #947344;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.recommendation-detail p,
+.fort-recommendation-fallback p {
+  margin: 0;
+  color: #625b50;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.fort-recommendation-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.fort-recommendation-fallback h3 {
+  margin: 12px 0 2px;
+  color: #493a28;
+  font-family: Georgia, serif;
+}
+
+.recommendation-fallback-item {
+  display: flex;
+  gap: 10px;
+}
+
+.recommendation-fallback-item span {
+  color: #a27a3f;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .fort-recommendation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fort-recommendation-card {
+    padding: 18px;
+  }
+}

@@ -619,6 +619,147 @@ function Home() {
   );
 }
 
+function cleanRecommendationCell(value = "") {
+  return String(value)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .replace(/`/g, "")
+    .trim();
+}
+
+function parseFortRecommendations(text = "") {
+  const lines = String(text)
+    .replace(/\r/g, "")
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  let headers = [];
+  const cards = [];
+  const introduction = [];
+
+  lines.forEach(line => {
+    if (!line.includes("|")) {
+      introduction.push(cleanRecommendationCell(line));
+      return;
+    }
+
+    let cells = line.split("|").map(cell => cell.trim());
+
+    if (!cells[0]) cells.shift();
+    if (!cells[cells.length - 1]) cells.pop();
+
+    if (cells.length < 2) return;
+
+    // Ignore Markdown table separator rows.
+    if (cells.every(cell => /^:?-+:?$/.test(cell))) return;
+
+    if (
+      headers.length === 0 &&
+      /^(fort|name|destination)$/i.test(cleanRecommendationCell(cells[0]))
+    ) {
+      headers = cells.map(cleanRecommendationCell);
+      return;
+    }
+
+    if (headers.length === 0) {
+      headers = cells.map((_, index) => `Detail ${index + 1}`);
+    }
+
+    const card = {};
+
+    headers.forEach((header, index) => {
+      card[header] = cleanRecommendationCell(cells[index] || "");
+    });
+
+    if (Object.values(card).some(value => value.trim())) {
+      cards.push(card);
+    }
+  });
+
+  return {
+    cards,
+    introduction: introduction
+      .filter(Boolean)
+      .join("\n\n")
+  };
+}
+
+function formatRecommendationLabel(label = "") {
+  return label
+    .replace(/\([^)]*\)/g, "")
+    .replace(/&/g, "and")
+    .trim()
+    .replace(/:$/, "");
+}
+
+function FortRecommendationResults({ text }) {
+  const parsed = parseFortRecommendations(text);
+
+  if (parsed.cards.length > 0) {
+    const headers = Object.keys(parsed.cards[0]);
+    const nameHeader = headers.find(header => /^(fort|fort name|name|destination)$/i.test(header.trim())) || headers[0];
+
+    return (
+      <div className="fort-recommendation-results">
+        {parsed.introduction && (
+          <p className="recommendation-intro-text">{renderInlineMarkdown(parsed.introduction)}</p>
+        )}
+        <div className="fort-recommendation-grid">
+          {parsed.cards.map((card, index) => {
+            const fortName = card[nameHeader] || `Recommendation ${index + 1}`;
+            const details = Object.entries(card).filter(([label, value]) => label !== nameHeader && value);
+
+            return (
+              <article className="fort-recommendation-card" key={`${fortName}-${index}`}>
+                <div className="recommendation-card-top">
+                  <span className="recommendation-number">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="eyebrow">SHIVDOOT'S PICK</span>
+                </div>
+                <h3>{renderInlineMarkdown(fortName)}</h3>
+                {details.length > 0 ? (
+                  <div className="recommendation-details">
+                    {details.map(([label, value]) => (
+                      <div className="recommendation-detail" key={label}>
+                        <span>{formatRecommendationLabel(label)}</span>
+                        <p>{renderInlineMarkdown(value)}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const lines = String(text || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+
+  return (
+    <div className="fort-recommendation-fallback">
+      {lines.map((line, index) => {
+        const isHeading = /^#{1,3}\s/.test(line) || /^\*\*.+\*\*$/.test(line);
+        const isListItem = /^[-*•]\s+/.test(line);
+        const content = line.replace(/^[-*•]\s+/, "").replace(/^#{1,3}\s*/, "");
+        return isHeading
+          ? <h3 key={index}>{renderInlineMarkdown(content)}</h3>
+          : isListItem
+            ? <p className="recommendation-fallback-item" key={index}><span>•</span>{renderInlineMarkdown(content)}</p>
+            : <p key={index}>{renderInlineMarkdown(content)}</p>;
+      })}
+    </div>
+  );
+}
+
 function Forts() {
   const [interest, setInterest] = useState("History and architecture");
   const [difficulty, setDifficulty] = useState("Moderate");
@@ -747,7 +888,7 @@ function Forts() {
             <Message error={error} />
             {loading && <LoadingState text="Finding forts for your preferences..." />}
             {!loading && !result && !error && <EmptyState title="Your adventure starts here" text="Choose your preferences and request your recommendations." />}
-            {!loading && result && <div className="ai-result">{result}</div>}
+            {!loading && result && <FortRecommendationResults text={result} />}
           </ResultPanel>
         </div>
       </section>
@@ -1280,6 +1421,58 @@ function Stories() {
     </main>
   );
 }
+function parseFortComparison(text = "") {
+  const lines = String(text)
+    .replace(/\r/g, "")
+    .split("\n")
+    .filter(line => line.trim());
+
+  const rows = [];
+  let introduction = "";
+
+  lines.forEach(line => {
+    const trimmed = line.trim();
+
+    if (
+      trimmed.startsWith("|") &&
+      trimmed.includes("|", 1)
+    ) {
+      const cells = trimmed
+        .split("|")
+        .map(cell => cell.trim());
+
+      if (!cells[0]) cells.shift();
+      if (!cells[cells.length - 1]) cells.pop();
+
+      if (
+        cells.length < 3 ||
+        /^:?-+:?$/.test(cells[0])
+      ) return;
+
+      if (/^(aspect|feature|category)$/i.test(cells[0])) return;
+
+      rows.push({
+        aspect: cells[0],
+        fortA: cells[1],
+        fortB: cells.slice(2).join(" | ")
+      });
+    } else if (!trimmed.startsWith("|")) {
+      introduction += (introduction ? "\n" : "") + trimmed;
+    }
+  });
+
+  return { rows, introduction };
+}
+
+function formatComparisonText(text = "") {
+  return String(text)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/\*\*/g, "")
+    .replace(/\*/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .trim();
+}
 
 function Compare() {
   const [fortA, setFortA] = useState("Raigad Fort");
@@ -1287,66 +1480,236 @@ function Compare() {
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const knownFortA = forts.find(fort => fort.name.toLowerCase() === fortA.trim().toLowerCase());
-  const knownFortB = forts.find(fort => fort.name.toLowerCase() === fortB.trim().toLowerCase());
+
+  const knownFortA = forts.find(
+    fort => fort.name.toLowerCase() === fortA.trim().toLowerCase()
+  );
+
+  const knownFortB = forts.find(
+    fort => fort.name.toLowerCase() === fortB.trim().toLowerCase()
+  );
 
   async function compare(e) {
-    e.preventDefault(); setLoading(true); setError(""); setResult("");
+    e.preventDefault();
+
+    if (fortA.trim().toLowerCase() === fortB.trim().toLowerCase()) {
+      setError("Please select two different forts.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setResult("");
+
     try {
-      const data = await postData("/compare-forts", { fort_a: fortA, fort_b: fortB });
+      const data = await postData("/compare-forts", {
+        fort_a: fortA.trim(),
+        fort_b: fortB.trim()
+      });
+
       setResult(getText(data, ["comparison", "answer", "result"]));
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
+
+  const parsed = parseFortComparison(result);
 
   return (
     <main className="page-shell">
-      <PageHeading eyebrow="DISCOVER THE DIFFERENCES" title="Two forts. Two legacies." accent="One journey." description="Compare historic forts and explore their history, setting, architecture and visitor experience." />
+      <PageHeading
+        eyebrow="DISCOVER THE DIFFERENCES"
+        title="Two forts. Two legacies."
+        accent="One journey."
+        description="Compare historic forts and explore their history, setting, architecture and visitor experience."
+      />
+
       <form className="panel compare-form" onSubmit={compare}>
         <div className="compare-inputs">
-          <label><Mountain size={17} /> First fort<input list="compare-fort-options" value={fortA} onChange={e => setFortA(e.target.value)} required /></label>
+          <label>
+            <Mountain size={17} />
+            First fort
+            <input
+              list="compare-fort-options"
+              value={fortA}
+              onChange={e => setFortA(e.target.value)}
+              required
+            />
+          </label>
+
           <span className="versus">VS</span>
-          <label><Mountain size={17} /> Second fort<input list="compare-fort-options" value={fortB} onChange={e => setFortB(e.target.value)} required /></label>
+
+          <label>
+            <Mountain size={17} />
+            Second fort
+            <input
+              list="compare-fort-options"
+              value={fortB}
+              onChange={e => setFortB(e.target.value)}
+              required
+            />
+          </label>
         </div>
-        <datalist id="compare-fort-options">{forts.map(fort => <option key={fort.slug} value={fort.name} />)}</datalist>
-        <button className="button button-dark" disabled={loading}>{loading ? <LoaderCircle className="spin" size={18} /> : <GitCompareArrows size={18} />}{loading ? "Comparing..." : "Compare Forts"}</button>
+
+        <datalist id="compare-fort-options">
+          {forts.map(fort => (
+            <option key={fort.slug} value={fort.name} />
+          ))}
+        </datalist>
+
+        <button className="button button-dark" disabled={loading}>
+          {loading ? (
+            <LoaderCircle className="spin" size={18} />
+          ) : (
+            <GitCompareArrows size={18} />
+          )}
+          {loading ? "Comparing..." : "Compare Forts"}
+        </button>
       </form>
+
       {knownFortA && knownFortB && (
         <section className="comparison-at-a-glance">
           <div className="comparison-table-heading">
             <span className="eyebrow">FIELD GUIDE · QUICK REFERENCE</span>
             <h2>At a glance</h2>
           </div>
+
           <div className="comparison-table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Trail notes</th>
-                  <th scope="col">{knownFortA.name}</th>
-                  <th scope="col">{knownFortB.name}</th>
+                  <th>Trail notes</th>
+                  <th>{knownFortA.name}</th>
+                  <th>{knownFortB.name}</th>
                 </tr>
               </thead>
+
               <tbody>
-                <tr><th scope="row">District</th><td>{knownFortA.place}</td><td>{knownFortB.place}</td></tr>
-                <tr><th scope="row">Known for</th><td>{knownFortA.category}</td><td>{knownFortB.category}</td></tr>
-                <tr><th scope="row">Trek difficulty</th><td>{knownFortA.difficulty}</td><td>{knownFortB.difficulty}</td></tr>
-                <tr><th scope="row">Field note</th><td>{knownFortA.description}</td><td>{knownFortB.description}</td></tr>
-                <tr><th scope="row">Journal</th><td><Link to={`/forts/${knownFortA.slug}`}>Open details <ArrowUpRight size={14} /></Link></td><td><Link to={`/forts/${knownFortB.slug}`}>Open details <ArrowUpRight size={14} /></Link></td></tr>
+                <tr>
+                  <th>District</th>
+                  <td>{knownFortA.place}</td>
+                  <td>{knownFortB.place}</td>
+                </tr>
+                <tr>
+                  <th>Known for</th>
+                  <td>{knownFortA.category}</td>
+                  <td>{knownFortB.category}</td>
+                </tr>
+                <tr>
+                  <th>Trek difficulty</th>
+                  <td>{knownFortA.difficulty}</td>
+                  <td>{knownFortB.difficulty}</td>
+                </tr>
+                <tr>
+                  <th>Field note</th>
+                  <td>{knownFortA.description}</td>
+                  <td>{knownFortB.description}</td>
+                </tr>
+                <tr>
+                  <th>Journal</th>
+                  <td>
+                    <Link to={`/forts/${knownFortA.slug}`}>
+                      Open details <ArrowUpRight size={14} />
+                    </Link>
+                  </td>
+                  <td>
+                    <Link to={`/forts/${knownFortB.slug}`}>
+                      Open details <ArrowUpRight size={14} />
+                    </Link>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
-          <p>Quick reference uses the forts in this directory. The AI comparison below can add broader context.</p>
         </section>
       )}
-      {(error || result || loading) && <ResultPanel title="Your comparison" subtitle={`${fortA} and ${fortB}`} icon={GitCompareArrows}>
-        <Message error={error} />
-        {loading && <LoadingState text="Comparing the two forts..." />}
-        {!loading && result && <div className="ai-result comparison-result">{result}</div>}
-      </ResultPanel>}
-      <div className="compare-note"><Landmark size={22} /><div><h3>Every fort has its own legacy.</h3><p>Compare historical context and visitor considerations before planning your journey.</p></div></div>
+
+      {error && (
+        <ResultPanel
+          title="Comparison error"
+          subtitle="Something went wrong"
+          icon={GitCompareArrows}
+        >
+          <Message error={error} />
+        </ResultPanel>
+      )}
+
+      {loading && (
+        <ResultPanel
+          title="Your comparison"
+          subtitle={`${fortA} and ${fortB}`}
+          icon={GitCompareArrows}
+        >
+          <LoadingState text="Comparing the two forts..." />
+        </ResultPanel>
+      )}
+
+      {!loading && result && (
+        <section className="ai-comparison">
+          <div className="comparison-table-heading">
+            <span className="eyebrow">AI-POWERED HERITAGE ANALYSIS</span>
+            <h2>{fortA} vs. {fortB}</h2>
+            <p>A detailed comparison of both destinations.</p>
+          </div>
+
+          {parsed.introduction && (
+            <div className="comparison-intro">
+              {formatComparisonText(parsed.introduction)}
+            </div>
+          )}
+
+          {parsed.rows.length > 0 ? (
+            <div className="comparison-table-scroll ai-comparison-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Aspect</th>
+                    <th>{fortA}</th>
+                    <th>{fortB}</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {parsed.rows.map((row, index) => (
+                    <tr key={index}>
+                      <th scope="row">
+                        {formatComparisonText(row.aspect)}
+                      </th>
+                      <td>
+                        {formatComparisonText(row.fortA)}
+                      </td>
+                      <td>
+                        {formatComparisonText(row.fortB)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="comparison-intro">
+              {formatComparisonText(result)}
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className="compare-note">
+        <Landmark size={22} />
+        <div>
+          <h3>Every fort has its own legacy.</h3>
+          <p>
+            Compare historical context and visitor considerations
+            before planning your journey.
+          </p>
+        </div>
+      </div>
     </main>
   );
 }
+
 
 function NotFound() {
   return <main className="page-shell not-found"><Mountain size={42} /><h1>Trail not found</h1><p>Let's get you back to exploring Maharashtra.</p><Link className="button button-dark" to="/">Return home <ArrowRight size={17} /></Link></main>;
